@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "installCommand": "npm ci --prefix frontend",
-  "buildCommand": "npm run build --prefix frontend && sh backend/vercel_migrate.sh",
+  "buildCommand": "VITE_MAX_UPLOAD_MB=4 VITE_MAX_VIDEO_MB=4 VITE_MAX_REQUEST_MB=4 npm run build --prefix frontend && sh backend/vercel_migrate.sh",
   "outputDirectory": "frontend/dist",
   "regions": ["sin1"],
   "functions": {

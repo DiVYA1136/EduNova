@@ -3,6 +3,7 @@ import { Download, ExternalLink, FileArchive, FileText, Film, Image as ImageIcon
 import { errorMessage } from "../../services/api";
 import { assignmentService, blobUrl } from "../../services/assignmentService";
 import { useToast } from "../../context/ToastContext";
+import { LIMIT_TEXT, uploadProblem } from "../../utils/uploadLimits";
 
 const MAX_FILES = 10;
 const FILE_ACCEPT = ".pdf,.doc,.docx,.ppt,.pptx,.txt,.md,.png,.jpg,.jpeg,.gif,.webp,.zip,.mp4,.webm,.mov";
@@ -36,7 +37,10 @@ export function AttachmentPicker({ value, onChange, existingFiles = 0, idPrefix 
     const picked = Array.from(list || []);
     if (picked.length > room) setLinkError(`You can attach ${Math.max(room, 0)} more file${room === 1 ? "" : "s"} (at most ${MAX_FILES}).`);
     else setLinkError("");
-    onChange({ ...value, files: [...value.files, ...picked.slice(0, Math.max(room, 0))] });
+    const files = [...value.files, ...picked.slice(0, Math.max(room, 0))];
+    const problem = uploadProblem(files);
+    if (problem) return setLinkError(problem); // the files chosen before stay as they were
+    onChange({ ...value, files });
   };
   const addLink = () => {
     if (!isWebLink(link.url)) return setLinkError("Enter a full web address starting with https:// or http://");
@@ -52,7 +56,7 @@ export function AttachmentPicker({ value, onChange, existingFiles = 0, idPrefix 
         <label className="label" htmlFor={`${idPrefix}-files`}>Files (up to {MAX_FILES}: PDF, Word, PowerPoint, images, ZIP, video)</label>
         <input id={`${idPrefix}-files`} type="file" multiple className="input" accept={FILE_ACCEPT} disabled={room <= 0}
           onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
-        <p className="mt-1 text-xs text-ink-500">Documents and images up to 20 MB each, videos up to 200 MB. ZIP files are only downloaded, never opened on the server.</p>
+        <p className="mt-1 text-xs text-ink-500">{LIMIT_TEXT} ZIP files are only downloaded, never opened on the server.</p>
         {value.files.length > 0 && (
           <ul className="mt-2 space-y-1">
             {value.files.map((f, i) => (

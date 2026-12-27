@@ -11,6 +11,7 @@ import { useApi } from "../../hooks/useApi";
 import { errorMessage } from "../../services/api";
 import { assignmentService } from "../../services/assignmentService";
 import { fmtDateTime } from "../../utils/format";
+import { MAX_MB, uploadProblem } from "../../utils/uploadLimits";
 import { AttachmentList } from "../../components/assignments/Attachments";
 
 function statusOf(a) {
@@ -38,6 +39,8 @@ export default function StudentAssignments() {
   const submit = async (e) => {
     e.preventDefault();
     if (!text.trim() && !file) return setFormError("Write an answer or attach a file.");
+    const problem = file && uploadProblem([file]);
+    if (problem) return setFormError(problem);
     setBusy(true); setFormError("");
     try { await assignmentService.submit(open.id, text, file); toast.success("Submitted"); setOpen(null); reload({ silent: true }); }
     catch (err) { setFormError(errorMessage(err)); } finally { setBusy(false); }
@@ -82,7 +85,7 @@ export default function StudentAssignments() {
           {!locked && !closed && <form id="sub-form" onSubmit={submit} className="space-y-3" noValidate>
             <div><label className="label" htmlFor="s-text">Your answer</label><textarea id="s-text" className="input" rows={6} maxLength={50000} value={text} onChange={(e) => setText(e.target.value)} /></div>
             <div><label className="label" htmlFor="s-file">{open.my_submission?.file_name ? "Replace file (optional)" : "Attach a file (optional)"}</label><input id="s-file" type="file" className="input" accept=".pdf,.docx,.pptx,.txt,.md,.png,.jpg,.jpeg" onChange={(e) => setFile(e.target.files?.[0] || null)} /></div>
-            <p className="text-xs text-ink-500">You can resubmit until your work is graded.</p>
+            <p className="text-xs text-ink-500">Files can be up to {MAX_MB} MB. You can resubmit until your work is graded.</p>
             {formError && <p className="rounded-xl bg-[#FCE8EA] px-3 py-2 text-sm text-[#B42336]">{formError}</p>}
           </form>}
         </div>}

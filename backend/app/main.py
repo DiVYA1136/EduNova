@@ -17,6 +17,8 @@ from app.routes import (
     notifications, content, progress, assignments, messages, practice, profiles, access_codes, answer_review, reports, setup,
 )
 
+from app.services.material_service import get_storage
+
 log = logging.getLogger("app")
 
 
@@ -58,6 +60,12 @@ app.add_middleware(
 def health(db: Session = Depends(get_db)) -> dict:
     db.execute(text("SELECT 1"))
     return {"status": "ok", "database": "ok"}
+
+
+@app.get("/api/health/storage", tags=["health"])
+def storage_health() -> dict:
+    get_storage().check()
+    return {"status": "ok", "storage": "ok"}
 
 
 for r in (setup.router, access_codes.router, profiles.router, auth.router, admin.router, courses.router, materials.router, questions.router, assessments.router, submissions.router,

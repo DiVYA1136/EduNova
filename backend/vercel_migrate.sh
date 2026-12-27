@@ -9,3 +9,4 @@ if command -v uv >/dev/null; then uv pip install -q --python /tmp/migrate/bin/py
 else /tmp/migrate/bin/python -m pip install -q -r api/requirements.txt; fi
 cd backend
 /tmp/migrate/bin/python -m app.scripts.deploy_migrate
+/tmp/migrate/bin/python -m app.scripts.deploy_storage

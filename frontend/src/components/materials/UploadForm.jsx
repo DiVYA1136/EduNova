@@ -3,9 +3,9 @@ import { Upload } from "lucide-react";
 import { useToast } from "../../context/ToastContext";
 import { errorMessage } from "../../services/api";
 import { materialService } from "../../services/materialService";
+import { MAX_MB } from "../../utils/uploadLimits";
 
 const ACCEPT = ".pdf,.docx,.pptx,.txt,.md,.png,.jpg,.jpeg";
-const MAX_MB = 20;
 
 export default function UploadForm({ courseId, onUploaded }) {
   const toast = useToast();

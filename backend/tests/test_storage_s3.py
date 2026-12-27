@@ -66,3 +66,34 @@ def test_s3_delete(s3):
     storage, stub = s3
     stub.add_response("delete_object", {}, {"Bucket": "test-bucket", "Key": "k.pdf"})
     storage.delete("k.pdf")
+
+
+def test_s3_check_reports_an_unreachable_bucket(s3):
+    storage, stub = s3
+    stub.add_response("head_bucket", {}, {"Bucket": "test-bucket"})
+    storage.check()
+    stub.add_client_error("head_bucket", service_error_code="403", http_status_code=403)
+    with pytest.raises(HTTPException) as e:
+        storage.check()
+    assert e.value.status_code == 502
+
+
+def test_neon_storage_settings_never_mix_with_another_provider(monkeypatch):
+    from app import deploy_env
+
+    for k in (*deploy_env.FROM_NEON, "S3_BUCKET", "DATABASE_URL_UNPOOLED", "MAX_UPLOAD_MB", "MAX_VIDEO_MB"):
+        monkeypatch.setenv(k, "")
+        monkeypatch.delenv(k)
+    monkeypatch.setenv("AWS_ENDPOINT_URL_S3", "https://neon.example")
+    monkeypatch.setenv("AWS_ACCESS_KEY_ID", "neon-id")
+    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "neon-secret")
+    monkeypatch.setenv("AWS_REGION", "ap-southeast-1")
+    deploy_env.apply()
+    import os
+    assert (os.environ["S3_ENDPOINT_URL"], os.environ["S3_ACCESS_KEY_ID"], os.environ["S3_BUCKET"]) == \
+        ("https://neon.example", "neon-id", "edunova-files")
+
+    monkeypatch.setenv("S3_ENDPOINT_URL", "https://r2.example")
+    monkeypatch.setenv("S3_ACCESS_KEY_ID", "r2-id")
+    deploy_env.apply()
+    assert os.environ["S3_ACCESS_KEY_ID"] == "r2-id"

@@ -31,6 +31,9 @@ class LocalStorage:
             raise HTTPException(status.HTTP_400_BAD_REQUEST, "Invalid storage key")
         return p
 
+    def check(self) -> None:
+        """A folder on this server: created on the first upload, nothing to reach."""
+
     def save(self, key: str, data: bytes, content_type: str) -> None:
         p = self._path(key)
         p.parent.mkdir(parents=True, exist_ok=True)
@@ -64,6 +67,13 @@ class S3Storage:
     def _unavailable(action: str, exc: Exception) -> HTTPException:
         logger.error("S3 %s failed: %s", action, exc.__class__.__name__)
         return HTTPException(status.HTTP_502_BAD_GATEWAY, f"File storage is unavailable ({action} failed). Try again later.")
+
+    def check(self) -> None:
+        """Raise the usual 502 if the bucket cannot be reached with the configured keys."""
+        try:
+            self.client.head_bucket(Bucket=self.bucket)
+        except (BotoCoreError, ClientError) as exc:
+            raise self._unavailable("check", exc) from exc
 
     def save(self, key: str, data: bytes, content_type: str) -> None:
         try:
