@@ -1,0 +1,38 @@
+# env
+.env
+.env.*
+!.env.example
+*.env.local
+# python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+backend/uploads/
+# node
+node_modules/
+frontend/dist/
+# tools
+.superpowers/
+.vscode/
+.idea/
+*.log
+**/tests/.uploads/
+# dev email outbox (one-time links)
+backend/dev_outbox/
+
+# Vite cache
+frontend/.vite/
+
+# not published
+.claude/
+CLAUDE.md
+Dockerfile*
+docker-compose*.yml
+.dockerignore
+*.dump
+*.bak
+
+# hand-made backups
+*.before-*

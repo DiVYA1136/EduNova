@@ -1,0 +1,56 @@
+# Render Blueprint: FastAPI backend + managed PostgreSQL.
+# Secrets (JWT_SECRET is generated; OPENAI_API_KEY and S3_* are entered in the Render dashboard) are never committed.
+databases:
+  - name: learntrack-db
+    plan: free
+    databaseName: learntrack
+    user: learntrack
+
+services:
+  - type: web
+    name: learntrack-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    # Alembic is the single source of the schema: migrate on every deploy, then serve.
+    # --proxy-headers so the login rate limiter sees the real client IP behind Render's proxy.
+    startCommand: alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips='*'
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.10
+      - key: ENVIRONMENT
+        value: production              # enables startup guards (strong JWT secret, complete S3 config)
+      - key: LOG_LEVEL
+        value: INFO
+      - key: DATABASE_URL
+        fromDatabase:
+          name: learntrack-db
+          property: connectionString   # postgres://… is rewritten to postgresql+psycopg:// by app/config.py
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRE_MINUTES
+        value: "60"
+      - key: CORS_ORIGINS
+        sync: false                    # e.g. https://learntrack.vercel.app
+      - key: OPENAI_API_KEY
+        sync: false                    # optional; without it AI question generation is unavailable
+      - key: OPENAI_BASE_URL
+        value: https://openrouter.ai/api/v1
+      - key: OPENAI_MODEL
+        value: openrouter/free
+      - key: STORAGE_BACKEND
+        value: s3                      # Render's filesystem is ephemeral; use an S3-compatible bucket
+      - key: MAX_UPLOAD_MB
+        value: "20"
+      - key: S3_BUCKET
+        sync: false
+      - key: S3_ENDPOINT_URL
+        sync: false                    # e.g. https://<account>.r2.cloudflarestorage.com
+      - key: S3_ACCESS_KEY_ID
+        sync: false
+      - key: S3_SECRET_ACCESS_KEY
+        sync: false
+      - key: S3_REGION
+        sync: false                    # "auto" for Cloudflare R2, the bucket region (e.g. us-east-1) for AWS S3
