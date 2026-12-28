@@ -2,8 +2,13 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "redirects": [
     {
-      "source": "/:path*",
-      "destination": "https://edunova-gamma-fawn.vercel.app/:path*",
+      "source": "/",
+      "destination": "https://edunova-gamma-fawn.vercel.app/",
+      "permanent": false
+    },
+    {
+      "source": "/:path+",
+      "destination": "https://edunova-gamma-fawn.vercel.app/:path+",
       "permanent": false
     }
   ]
